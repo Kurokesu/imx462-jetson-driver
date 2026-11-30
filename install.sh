@@ -10,7 +10,7 @@ set -e
 # Status line formatter (matches Makefile's PRINT)
 print() { printf '  %-7s %s\n' "$1" "$2"; }
 
-# Existing link in nvcam settings is user's tuning choice (e.g. mono)
+# Existing link in nvcam settings is user's tuning choice
 user_link() {
 	[ -L "$1" ] || return 1
 	print KEEP "${1##*/} -> $(readlink "$1")"
@@ -21,29 +21,36 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 DKMS_CONF="$SCRIPT_DIR/dkms.conf"
 VERSION=$(grep '^PACKAGE_VERSION=' "$DKMS_CONF" | cut -d'"' -f2)
 PACKAGE_NAME=$(grep '^PACKAGE_NAME=' "$DKMS_CONF" | cut -d'"' -f2)
-SENSOR=$(grep '^BUILT_MODULE_NAME=' "$DKMS_CONF" | cut -d'"' -f2 | sed 's/^nv_//')
+MODULE=$(grep '^BUILT_MODULE_NAME=' "$DKMS_CONF" | cut -d'"' -f2)
+SENSOR="${MODULE#nv_}"
 DKMS_SRC="/usr/src/${PACKAGE_NAME}-${VERSION}"
+DEPMOD_CONF="/etc/depmod.d/${PACKAGE_NAME}.conf"
 TUNING_DIR="$SCRIPT_DIR/tuning"
 NVCAM_SETTINGS="/var/nvidia/nvcam/settings"
 GLOBAL_ISP="$NVCAM_SETTINGS/camera_overrides.isp"
+L4T_MAJOR=$(sed -n 's/^# R\([0-9]*\) .*/\1/p' /etc/nv_tegra_release)
 
 # Check required variables
 if [ -z "$VERSION" ] || [ -z "$PACKAGE_NAME" ] || [ -z "$SENSOR" ]; then
-	echo "Error: failed to parse $DKMS_CONF"
+	echo "Error: failed to parse $DKMS_CONF" >&2
 	exit 1
 fi
 
+echo "Kurokesu Camera Driver Installer"
+echo "${PACKAGE_NAME} v${VERSION}"
+echo ""
+
 # Check prerequisites
 if ! command -v dkms >/dev/null 2>&1; then
-	echo "Error: dkms not installed. Run:"
-	echo "sudo apt install --no-install-recommends dkms"
+	echo "Error: dkms not installed. Run:" >&2
+	echo "sudo apt install -y --no-install-recommends dkms" >&2
 	exit 1
 fi
 
 # Check for headers, dkms's own error would suggest non-existent linux-headers-*
 if [ ! -e "/lib/modules/$(uname -r)/build/Makefile" ]; then
-	echo "Error: kernel headers not found. Run:"
-	echo "sudo apt install --reinstall nvidia-l4t-kernel-headers"
+	echo "Error: kernel headers not found. Run:" >&2
+	echo "sudo apt install -y --reinstall nvidia-l4t-kernel-headers" >&2
 	exit 1
 fi
 
@@ -82,6 +89,10 @@ cp -r "$SCRIPT_DIR/scripts" "$DKMS_SRC/"
 # Fetch NVIDIA device tree headers (requires internet)
 "$DKMS_SRC/scripts/fetch-nvidia-headers.sh" "$DKMS_SRC/include"
 
+# Rank DKMS build above stock module of same name
+print PIN "$MODULE -> updates/dkms"
+echo "override $MODULE * updates/dkms" > "$DEPMOD_CONF"
+
 # DKMS add + build + install
 print DKMS "add ${PACKAGE_NAME}/${VERSION}"
 dkms add -m "$PACKAGE_NAME" -v "$VERSION"
@@ -92,8 +103,11 @@ dkms build -m "$PACKAGE_NAME" -v "$VERSION"
 print DKMS "install ${PACKAGE_NAME}/${VERSION}"
 dkms install -m "$PACKAGE_NAME" -v "$VERSION"
 
-# Install ISP tuning
-if [ -d "$TUNING_DIR" ]; then
+# Install ISP tuning, Argus takes NITO only from L4T 39
+if [ "${L4T_MAJOR:-0}" -ge 39 ] && [ -n "$(find "$TUNING_DIR" -name '*.nito' 2>/dev/null)" ]; then
+	print COPY "NITO tuning -> $NVCAM_SETTINGS"
+	cp "$TUNING_DIR"/*.nito "$NVCAM_SETTINGS/"
+elif [ -d "$TUNING_DIR" ]; then
 	print COPY "ISP tuning -> $NVCAM_SETTINGS"
 	for ISP in "$TUNING_DIR"/*.isp; do
 		NAME="${ISP##*/}"
