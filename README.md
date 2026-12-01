@@ -53,7 +53,7 @@ Install script:
 - Installs udev rule [keeping camera RTCPU awake](#rtcpu-keep-awake)
 
 > [!NOTE]
-> `install.sh` links color ISP tuning to both ports. For mono sensor, switch to [mono tuning](#mono-sensor).
+> `install.sh` selects color ISP tuning for both ports. For mono sensor, switch to [mono tuning](#mono-sensor).
 
 Use Jetson-IO to configure CSI connector:
 
@@ -106,9 +106,6 @@ Sensor modes, selected with Argus `sensor-mode` or V4L2 `sensor_mode`:
 | 1    | 1920×1080  | cam1 | 4     | 12        | `RG12`      | 445.5 Mbps       | 60 fps  |
 
 *Without `sensor-mode`, `nvarguscamerasrc` picks last mode that fits requested resolution and frame rate.*
-
-> [!IMPORTANT]
-> On JetPack 7.2 Argus requires NITO tuning files, which are not yet available for IMX462. Until then, use [raw V4L2](#raw-v4l2) capture.
 
 ### GStreamer
 
@@ -259,20 +256,18 @@ echo 0 | sudo tee /sys/module/nv_imx462/parameters/test_mode
 
 ## ISP tuning
 
-Tuning file carries ISP parameters calibrated for this sensor: black level, lens shading, white balance and color correction. Global `camera_overrides.isp` applies to every camera and would shadow it, so `install.sh` retires it to `camera_overrides.isp.bak`.
-
-`install.sh` installs tuning files to `/var/nvidia/nvcam/settings/`. `kurokesu_front_462CSI.isp` and `kurokesu_rear_462CSI.isp` get linked to `kurokesu_462CSI.isp`.
+`install.sh` installs color tuning for both ports to `/var/nvidia/nvcam/settings/` and retires global `camera_overrides.isp` to `camera_overrides.isp.bak`.
 
 To restore default ISP parameters, remove tuning files and restart Argus:
 
 ```bash
-sudo rm /var/nvidia/nvcam/settings/kurokesu_*462CSI*.isp
+sudo rm /var/nvidia/nvcam/settings/kurokesu_*462CSI*
 sudo systemctl restart nvargus-daemon
 ```
 
 ### Mono sensor
 
-Point port's symlink at mono tuning:
+Switch port to mono tuning:
 
 ```bash
 cd /var/nvidia/nvcam/settings
@@ -281,7 +276,19 @@ sudo ln -sf kurokesu_462CSI_mono.isp kurokesu_rear_462CSI.isp   # cam1
 sudo systemctl restart nvargus-daemon
 ```
 
-Switch back to color by linking `kurokesu_462CSI.isp` instead.
+On JetPack 7.2.0 and 7.2.1, Argus reads NITO. Copy mono NITO too, `.isp` link stays ready for upgrade to 7.2.2:
+
+```bash
+cd /var/nvidia/nvcam/settings
+sudo cp kurokesu/kurokesu_462CSI_mono_front.nito kurokesu_front_462CSI.nito  # cam0
+sudo cp kurokesu/kurokesu_462CSI_mono_rear.nito kurokesu_rear_462CSI.nito    # cam1
+sudo systemctl restart nvargus-daemon
+```
+
+*To switch back to color, drop `_mono` from file names. Reinstall keeps selected tuning.*
+
+> [!NOTE]
+> NVIDIA made NITO default Argus tuning format in JetPack 7.2.0 and returned to `.isp` files in 7.2.2.
 
 ## RTCPU keep-awake
 
