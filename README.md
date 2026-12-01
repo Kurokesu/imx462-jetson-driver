@@ -138,7 +138,7 @@ gst-launch-1.0 -e nvarguscamerasrc sensor-id=0 ! \
 ```
 
 > [!IMPORTANT]
-> `nvarguscamerasrc` copies frames through VIC, which caps Argus at about 60 fps on default clock. With VIC `performance` governor enabled, Orin NX 16 GB reaches 120 fps in 25 W power mode or higher. 15 W tops out at about 105 fps.
+> `nvarguscamerasrc` copies frames through VIC, which caps Argus at about 60 fps on default clock. With VIC `performance` governor enabled, Orin NX 16 GB reaches 120 fps in 25 W power mode or higher. At 15 W JetPack 6 tops out at about 105 fps, JetPack 7.2.2 reaches 120 fps.
 
 <details>
 <summary>VIC governor</summary>
