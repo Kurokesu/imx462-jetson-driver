@@ -85,7 +85,7 @@ sudo dmesg | grep imx462
 
 Expected output (dual):
 
-```
+```text
 nv_imx462: module verification failed: signature and/or required key missing - tainting kernel
 imx462 9-001a: tegracam sensor driver:imx462_v2.0.6
 tegra-camrtc-capture-vi tegra-capture-vi: subdev imx462 9-001a bound
@@ -100,11 +100,11 @@ tegra-camrtc-capture-vi tegra-capture-vi: subdev imx462 10-001a bound
 Sensor modes, selected with Argus `sensor-mode` or V4L2 `sensor_mode`:
 
 | Mode | Resolution | Port | Lanes | Bit depth | V4L2 format | Data rate / lane | Max fps |
-| ---- | ---------- | ---- | ----- | --------- | ----------- | ---------------- | ------- |
-| 0    | 1920×1080  | cam0 | 2     | 10        | `RG10`      | 891 Mbps         | 60 fps  |
-| 1    | 1920×1080  | cam0 | 2     | 12        | `RG12`      | 891 Mbps         | 60 fps  |
-| 0    | 1920×1080  | cam1 | 4     | 10        | `RG10`      | 891 Mbps         | 120 fps |
-| 1    | 1920×1080  | cam1 | 4     | 12        | `RG12`      | 445.5 Mbps       | 60 fps  |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1920×1080 | cam0 | 2 | 10 | `RG10` | 891 Mbps | 60 fps |
+| 1 | 1920×1080 | cam0 | 2 | 12 | `RG12` | 891 Mbps | 60 fps |
+| 0 | 1920×1080 | cam1 | 4 | 10 | `RG10` | 891 Mbps | 120 fps |
+| 1 | 1920×1080 | cam1 | 4 | 12 | `RG12` | 445.5 Mbps | 60 fps |
 
 *Without `sensor-mode`, `nvarguscamerasrc` picks last mode that fits requested resolution and frame rate.*
 
@@ -245,7 +245,7 @@ echo 0 | sudo tee /sys/module/nv_imx462/parameters/test_mode
 ```
 
 | Test pattern code | Description |
-| ----------------- | ----------- |
+| --- | --- |
 | 0 | Off |
 | 1 | Sequence Pattern 1 |
 | 2 | Horizontal Color-bar Chart |
@@ -295,7 +295,7 @@ sudo systemctl restart nvargus-daemon
 
 On JetPack 6 camera RTCPU suspends after 5 s idle and redoes NVCSI calibration on resume. When that fails, next Argus (`nvarguscamerasrc`) launch gets no frames until reboot:
 
-```
+```text
 SCF: Error InvalidState: Timeout!! Skipping requests on sensor GUID 0 ...
 ```
 
