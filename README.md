@@ -22,7 +22,7 @@ Driver capabilities:
 
 *IMX462 camera modules are available at [kurokesu.com](https://www.kurokesu.com/item/462C-CSI)*
 
-## Setup
+## Install
 
 Install required tools:
 
@@ -38,13 +38,13 @@ git clone https://github.com/Kurokesu/imx462-jetson-driver.git
 cd imx462-jetson-driver/
 ```
 
-Run setup script:
+Run install script:
 
 ```bash
-sudo ./setup.sh
+sudo ./install.sh
 ```
 
-Setup script:
+Install script:
 
 - Fetches NVIDIA device tree headers required for build
 - Builds and installs kernel module via [DKMS](https://github.com/dell/dkms)
@@ -53,7 +53,7 @@ Setup script:
 - Installs udev rule [keeping camera RTCPU awake](#rtcpu-keep-awake)
 
 > [!NOTE]
-> Setup links color ISP tuning to both ports. For mono sensor, switch to [mono tuning](#mono-sensor).
+> `install.sh` links color ISP tuning to both ports. For mono sensor, switch to [mono tuning](#mono-sensor).
 
 Use Jetson-IO to configure CSI connector:
 
@@ -259,9 +259,9 @@ echo 0 | sudo tee /sys/module/nv_imx462/parameters/test_mode
 
 ## ISP tuning
 
-Tuning file carries ISP parameters calibrated for this sensor: black level, lens shading, white balance and color correction. Global `camera_overrides.isp` applies to every camera and would shadow it, so setup retires it to `camera_overrides.isp.bak`.
+Tuning file carries ISP parameters calibrated for this sensor: black level, lens shading, white balance and color correction. Global `camera_overrides.isp` applies to every camera and would shadow it, so `install.sh` retires it to `camera_overrides.isp.bak`.
 
-Setup installs tuning files to `/var/nvidia/nvcam/settings/`. `kurokesu_front_462CSI.isp` and `kurokesu_rear_462CSI.isp` get linked to `kurokesu_462CSI.isp`.
+`install.sh` installs tuning files to `/var/nvidia/nvcam/settings/`. `kurokesu_front_462CSI.isp` and `kurokesu_rear_462CSI.isp` get linked to `kurokesu_462CSI.isp`.
 
 To restore default ISP parameters, remove tuning files and restart Argus:
 
@@ -291,11 +291,29 @@ On JetPack 6 camera RTCPU suspends after 5 s idle and redoes NVCSI calibration o
 SCF: Error InvalidState: Timeout!! Skipping requests on sensor GUID 0 ...
 ```
 
-`setup.sh` installs `udev/99-camera-rtcpu.rules` to keep RTCPU awake, as NVIDIA [suggests](https://forums.developer.nvidia.com/t/issue-about-nvcsi/299349). Manual alternative, lasts until reboot:
+`install.sh` installs `udev/99-camera-rtcpu.rules` to keep RTCPU awake, as NVIDIA [suggests](https://forums.developer.nvidia.com/t/issue-about-nvcsi/299349). Manual alternative, lasts until reboot:
 
 ```bash
 echo on | sudo tee /sys/devices/platform/bc00000.rtcpu/power/control
 ```
+
+## Uninstall
+
+Pick another camera module in Jetson-IO or boot without overlays:
+
+```bash
+sudo sed -i 's/^DEFAULT .*/DEFAULT primary/' /boot/extlinux/extlinux.conf
+```
+
+Run uninstall script, then reboot:
+
+```bash
+cd ~/imx462-jetson-driver
+git pull
+sudo ./uninstall.sh
+```
+
+*`uninstall.sh` ships with 0.5.0 and later.*
 
 ## Development builds
 
@@ -307,7 +325,7 @@ sudo make install # copy dtbo to /boot, rmmod + insmod
 ```
 
 > [!NOTE]
-> Module is loaded immediately via `insmod` but won't persist across reboots. Use `sudo ./setup.sh` for permanent installation via DKMS.
+> Module is loaded immediately via `insmod` but won't persist across reboots. Use `sudo ./install.sh` for permanent installation via DKMS.
 
 Individual targets:
 
