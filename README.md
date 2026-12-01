@@ -62,7 +62,7 @@ Use Jetson-IO to configure CSI connector:
 sudo /opt/nvidia/jetson-io/jetson-io.py
 ```
 
-Navigate through the menu:
+Navigate menu:
 
 1. Configure Jetson CSI Connector (named "22pin" on 6.2.2+, "24pin" on 6.2.1)
 2. Configure for compatible hardware
@@ -238,7 +238,7 @@ Enable test pattern:
 echo 2 | sudo tee /sys/module/nv_imx462/parameters/test_mode
 ```
 
-Turn test pattern off:
+Disable test pattern:
 
 ```bash
 echo 0 | sudo tee /sys/module/nv_imx462/parameters/test_mode
