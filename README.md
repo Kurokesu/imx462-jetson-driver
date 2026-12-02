@@ -106,7 +106,7 @@ Sensor modes, selected with Argus `sensor-mode` or V4L2 `sensor_mode`:
 | 0 | 1920×1080 | cam1 | 4 | 10 | `RG10` | 891 Mbps | 120 fps |
 | 1 | 1920×1080 | cam1 | 4 | 12 | `RG12` | 445.5 Mbps | 60 fps |
 
-*Without `sensor-mode`, `nvarguscamerasrc` picks last mode that fits requested resolution and frame rate.*
+*Without `sensor-mode`, `nvarguscamerasrc` picks mode from requested resolution and frame rate.*
 
 ### GStreamer
 
