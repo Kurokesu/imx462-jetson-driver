@@ -51,7 +51,7 @@ Install script:
 - Fetches NVIDIA device tree headers required for build
 - Builds and installs kernel module via [DKMS](https://github.com/dell/dkms)
 - Builds and copies device tree overlay (`.dtbo`) to `/boot`
-- Installs [ISP tuning](#isp-tuning) to `/var/nvidia/nvcam/settings/`
+- Installs [ISP tuning](#camera-tuning), plus NITO tuning on JetPack 7, to `/var/nvidia/nvcam/settings/`
 - Installs udev rule [keeping camera RTCPU awake](#rtcpu-keep-awake)
 
 > [!NOTE]
@@ -247,11 +247,14 @@ echo 0 | sudo tee /sys/module/nv_imx462/parameters/test_mode
 | 6 | Gradation Pattern 2 |
 | 7 | 000h/555h Toggle Pattern |
 
-## ISP tuning
+## Camera tuning
 
-`install.sh` installs color tuning for both ports to `/var/nvidia/nvcam/settings/` and retires global `camera_overrides.isp` to `camera_overrides.isp.bak`.
+`install.sh` installs color tuning for both ports to `/var/nvidia/nvcam/settings/` and retires global `camera_overrides.isp` to `camera_overrides.isp.bak`:
 
-To restore default ISP parameters, remove tuning files and restart Argus:
+- ISP tuning `kurokesu_462CSI.isp`, linked as front and rear
+- NITO tuning `kurokesu_462CSI_front.nito` and `kurokesu_462CSI_rear.nito` on JetPack 7
+
+To restore default tuning, remove tuning files and restart Argus:
 
 ```bash
 sudo rm /var/nvidia/nvcam/settings/kurokesu_*462CSI*
